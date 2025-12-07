@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>{{ $title ?? 'Dashboard' }}</title>
+
+    <!-- Fonts & Icons -->
+    <link href="/sb_admin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
+    <link
+        href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i"
+        rel="stylesheet">
+
+    <!-- SB Admin 2 CSS -->
+    <link href="/sb_admin/css/sb-admin-2.min.css" rel="stylesheet">
+    <style>
+    /* Kunci ukuran icon agar tidak ikut membesar */
+    .pagination svg,
+    .pagination i {
+        width: 18px !important;
+        height: 18px !important;
+        font-size: 18px !important;
+        stroke-width: 2 !important;
+    }
+
+    /* Hapus padding besar dari tombol pagination */
+    .pagination .page-link {
+        padding: 4px 8px !important;
+    }
+
+    /* Buat kontainer button tidak terlalu tinggi */
+    .pagination li {
+        line-height: 1 !important;
+    }
+
+    /* Jika pagination pakai feather icons dalam <span> */
+    .pagination span svg {
+        width: 18px !important;
+        height: 18px !important;
+    }
+</style>
+
+
+    @stack('styles')
+</head>
+
+<body id="page-top">
+
+    <!-- Page Wrapper -->
+    <div id="wrapper">
+
+        <!-- Sidebar -->
+        <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+
+            <!-- Sidebar - Brand -->
+            <a class="sidebar-brand d-flex align-items-center brand-custom" 
+   href="{{ route('dashboard.index') }}">
+
+    <div class="sidebar-brand-icon mr-2">
+        <img src="/images/logo-sdn1karanganyar.png" 
+             alt="Logo Sekolah" 
+             class="img-fluid" 
+             style="max-width: 45px;">
+    </div>
+
+    <div class="brand-text-group d-flex flex-column">
+        <span class="brand-title">ABSENSI SISWA</span>
+
+        <span class="brand-role badge badge-light text-primary text-uppercase mt-1">
+            {{ str_replace('_',' ', auth()->user()->role ?? 'guest') }}
+        </span>
+    </div>
+
+</a>
+
+
+
+            <!-- Divider -->
+            <hr class="sidebar-divider my-0">
+
+            <!-- Nav Item - Dashboard -->
+            <li class="nav-item {{ request()->routeIs('dashboard.*') ? 'active' : '' }}">
+                <a class="nav-link" href="{{ route('dashboard.index') }}">
+                    <i class="fas fa-fw fa-tachometer-alt"></i>
+                    <span>Dashboard</span></a>
+            </li>
+
+            <!-- Divider -->
+            <hr class="sidebar-divider">
+
+            <!-- Heading -->
+            <div class="sidebar-heading">
+                Master Data
+            </div>
+
+            @if(auth()->check() && in_array(auth()->user()->role, ['admin']))
+                <li class="nav-item {{ request()->routeIs('kelas.*') ? 'active' : '' }}">
+                    <a class="nav-link" href="{{ route('kelas.index') }}">
+                        <i class="fas fa-fw fa-school"></i>
+                        <span>Data Kelas</span>
+                    </a>
+                </li>
+                <li class="nav-item {{ request()->routeIs('siswa.*') ? 'active' : '' }}">
+                    <a class="nav-link" href="{{ route('siswa.index') }}">
+                        <i class="fas fa-fw fa-user-graduate"></i>
+                        <span>Data Siswa</span>
+                    </a>
+                </li>
+                <li class="nav-item {{ request()->routeIs('perangkat.*') ? 'active' : '' }}">
+                    <a class="nav-link" href="{{ route('perangkat.index') }}">
+                        <i class="fas fa-fw fa-microchip"></i>
+                        <span>Perangkat</span>
+                    </a>
+                </li>
+                <li class="nav-item {{ request()->routeIs('users.*') ? 'active' : '' }}">
+                    <a class="nav-link" href="{{ route('users.index') }}">
+                        <i class="fas fa-fw fa-users-cog"></i>
+                        <span>Data Pengguna</span>
+                    </a>
+                </li>
+            @endif
+
+            <!-- Divider -->
+            <hr class="sidebar-divider">
+
+            <!-- Heading -->
+            <div class="sidebar-heading">
+                Absensi
+            </div>
+
+            @if(auth()->check() && in_array(auth()->user()->role, ['admin','guru','kepala_sekolah']))
+                <li class="nav-item {{ request()->routeIs('absensi-harian.*') ? 'active' : '' }}">
+                    <a class="nav-link" href="{{ route('absensi-harian.index') }}">
+                        <i class="fas fa-fw fa-clipboard-check"></i>
+                        <span>Absensi Harian</span>
+                    </a>
+                </li>
+                <li class="nav-item {{ request()->routeIs('rekap.index') ? 'active' : '' }}">
+                    <a class="nav-link" href="{{ route('rekap.index') }}">
+                        <i class="fas fa-fw fa-chart-line"></i>
+                        <span>Rekap Absensi</span>
+                        @if(($lowAttendanceKelasCount ?? 0) > 0)
+                            <span class="badge badge-danger badge-pill ml-2" title="Kelas dengan hadir < 75% (hari ini)">{{ $lowAttendanceKelasCount }}</span>
+                        @endif
+                    </a>
+                </li>
+                @if(auth()->check() && in_array(auth()->user()->role, ['admin', 'guru', 'kepala_sekolah']))
+                    <li class="nav-item {{ request()->routeIs('rekap.semester*') ? 'active' : '' }}">
+                        <a class="nav-link" href="{{ route('rekap.semester') }}">
+                            <i class="fas fa-fw fa-calendar-alt"></i>
+                            <span>Rekap Semester</span>
+                        </a>
+                    </li>
+                @endif
+            @endif
+
+            @if(auth()->check() && auth()->user()->role === 'guru')
+                <li class="nav-item {{ request()->routeIs('kelas-saya.*') ? 'active' : '' }}">
+                    <a class="nav-link" href="{{ route('kelas-saya.index') }}">
+                        <i class="fas fa-fw fa-chalkboard-teacher"></i>
+                        <span>Kelas Saya</span>
+                    </a>
+                </li>
+            @endif
+            <!-- Divider -->
+            <hr class="sidebar-divider d-none d-md-block">
+
+            <!-- Sidebar Toggler (Sidebar) -->
+            <div class="text-center d-none d-md-inline">
+                <button class="rounded-circle border-0" id="sidebarToggle"></button>
+            </div>
+        </ul>
+        <!-- End of Sidebar -->
+
+        <!-- Content Wrapper -->
+        <div id="content-wrapper" class="d-flex flex-column">
+
+            <!-- Main Content -->
+            <div id="content">
+
+                <!-- Topbar -->
+                <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
+
+                    <!-- Sidebar Toggle (Topbar) -->
+                    <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3">
+                        <i class="fa fa-bars"></i>
+                    </button>
+
+
+                    <!-- Topbar Navbar -->
+                    <ul class="navbar-nav ml-auto">
+
+                        <!-- Nav Item - Search Dropdown (Visible Only XS) -->
+                        <li class="nav-item dropdown no-arrow d-sm-none">
+                            <a class="nav-link dropdown-toggle" href="#" id="searchDropdown" role="button"
+                                data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <i class="fas fa-search fa-fw"></i>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-right p-3 shadow animated--grow-in"
+                                aria-labelledby="searchDropdown">
+                                <form class="form-inline mr-auto w-100 navbar-search">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control bg-light border-0 small"
+                                            placeholder="Search for..." aria-label="Search"
+                                            aria-describedby="basic-addon2">
+                                        <div class="input-group-append">
+                                            <button class="btn btn-primary" type="button">
+                                                <i class="fas fa-search fa-sm"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </li>
+
+                        <div class="topbar-divider d-none d-sm-block"></div>
+
+                        <!-- Nav Item - User Information -->
+                        <li class="nav-item dropdown no-arrow">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button"
+                                data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <span
+                                    class="mr-2 d-none d-lg-inline text-gray-600 small">{{ auth()->user()->nama_lengkap ?? 'Guest' }}</span>
+                                @php($navAvatar = (auth()->user() && !empty(auth()->user()->avatar_path)) ? asset('storage/'.auth()->user()->avatar_path) : '/sb_admin/img/undraw_profile.svg')
+                                <img class="img-profile rounded-circle" src="{{ $navAvatar }}" style="object-fit:cover">
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in"
+                                aria-labelledby="userDropdown">
+                                <a class="dropdown-item" href="{{ route('profile.index') }}">
+                                    <i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i> Profile
+                                </a>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item">
+                                        <i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i> Logout
+                                    </button>
+                                </form>
+                            </div>
+                        </li>
+
+                    </ul>
+
+                </nav>
+                <!-- End of Topbar -->
+
+                <!-- Begin Page Content -->
+                <div class="container-fluid">
+                    <!-- Page Heading -->
+                    @hasSection('page_title')
+                        <div class="d-sm-flex align-items-center justify-content-between mb-4">
+                            <h1 class="h3 mb-0 text-gray-800">@yield('page_title')</h1>
+                        </div>
+                    @endif
+
+                    @yield('content')
+                </div>
+                <!-- /.container-fluid -->
+
+            </div>
+            <!-- End of Main Content -->
+
+            <!-- Footer -->
+            <footer class="sticky-footer bg-white">
+                <div class="container my-auto">
+                    <div class="copyright text-center my-auto">
+                        <span>Copyright &copy; Your Website 2025 | Absensi IoT</span>
+                    </div>
+                </div>
+            </footer>
+            <!-- End of Footer -->
+
+        </div>
+        <!-- End of Content Wrapper -->
+
+    </div>
+    <!-- End of Page Wrapper -->
+
+    <!-- Scroll to Top Button-->
+    <a class="scroll-to-top rounded" href="#page-top">
+        <i class="fas fa-angle-up"></i>
+    </a>
+
+    <!-- Core JS -->
+    <script src="/sb_admin/vendor/jquery/jquery.min.js"></script>
+    <script src="/sb_admin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/sb_admin/vendor/jquery-easing/jquery.easing.min.js"></script>
+
+    <!-- SB Admin 2 JS -->
+    <script src="/sb_admin/js/sb-admin-2.min.js"></script>
+
+    <!-- Optional Plugins -->
+    <script src="/sb_admin/vendor/chart.js/Chart.min.js"></script>
+
+    @stack('scripts')
+</body>
+
+</html>
+
